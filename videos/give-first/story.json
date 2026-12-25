@@ -1,0 +1,26 @@
+{
+  "title": "Give first",
+  "fps": 30,
+  "duration": 28,
+  "handle": "",
+  "text": {
+    "day": "DAY",
+    "sold": "SOLD",
+    "hook1": "100 DAYS.",
+    "hook2": "0 CUSTOMERS.",
+    "cart": "WAFFLES",
+    "call": "WAFFLES!",
+    "rival": "NOBODY\nWANTS IT.",
+    "laugh": "HA",
+    "poor": "I HAVE\nNO MONEY.",
+    "free": "IT'S FREE.",
+    "last": "LAST WAFFLE.",
+    "done": "HE WAS DONE.",
+    "found": "THAT'S HIM!",
+    "shop": "WAFFLE BOSS",
+    "later": "1 YEAR LATER.",
+    "poor2": "NO MONEY...",
+    "end1": "GIVE FIRST.",
+    "end2": "WIN LATER."
+  }
+}
