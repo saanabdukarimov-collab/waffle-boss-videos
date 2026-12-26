@@ -2,6 +2,7 @@
   "title": "Give first",
   "fps": 30,
   "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
   "handle": "",
   "text": {
     "day": "DAY",

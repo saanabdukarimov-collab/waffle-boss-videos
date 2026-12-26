@@ -14,7 +14,8 @@ const waving = t => { const p = stand(t); p.arms[0] = [2.15 + 0.1 * Math.sin(t *
 const sad = t => ({ legs: [[0.1, 0.02], [-0.08, -0.14]], arms: [[0.16, 0.1], [0.02, 0.06]], lean: 0.2 + 0.015 * Math.sin(t * 2), head: 0.38 });
 const reach = up => { const p = stand(0); p.arms[0] = [0.95 + up, 1.3 + up]; p.lean = 0.1; return p; };
 const cheer = (t, i = 0) => { const p = stand(t), a = Math.sin(t * 11 + i) * 0.22; p.arms = [[2.3 + a, 2.75 + a], [-2.3 + a, -2.75 + a]]; return p; };
-const hop = (t, i = 0, h = 34) => Math.abs(Math.sin(t * Math.PI * 1.5 + i * 1.7)) * h; // one hop per beat at 90 BPM
+let clock = { bpm: 90, from: 0 }, sceneStart = 0; // the music's beat grid, from story.json
+const hop = (t, i = 0, h = 34) => Math.abs(Math.sin((t + sceneStart - clock.from) * Math.PI * clock.bpm / 60 + i * 1.7)) * h; // one hop per beat
 
 // Someone crossing the frame at a constant speed, feet matched to the ground.
 function walker(g, i, t, t0, from, v, y = GROUND - 26, extra = {}) {
@@ -193,6 +194,7 @@ export const SCENES = [[0, opening], [4, rival], [8, gift], [14, crowd], [20, sh
 export function draw(g, frame, story) {
   const t = frame / story.fps; let i = SCENES.length - 1; while (SCENES[i][0] > t) i--;
   const [t0, scene] = SCENES[i], local = t - t0;
+  clock = story.beat || clock; sceneStart = t0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
   const look = scene(g, local, story.text);
   E.finish(g, frame, { ...look, handle: story.handle });
