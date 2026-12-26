@@ -9,6 +9,7 @@ Vertical stickman shorts (1080×1920, 30 fps) drawn entirely in code: characters
 | `videos/<name>/story.json` | On-screen text, channel handle, length. Edit this to translate |
 | `videos/<name>/scenes.js` | The scenes and their timing |
 | `videos/<name>/sound.py` | Original score and effects, synthesised with NumPy |
+| `brand/` | YouTube banner and profile picture; `node brand/render.mjs` writes them to `out/` |
 
 ## Render
 

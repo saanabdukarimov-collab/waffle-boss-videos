@@ -138,6 +138,7 @@ export function person(g, o) {
   const f = g.createRadialGradient(-12, -16, 6, 0, 0, 46);
   f.addColorStop(0, skin); f.addColorStop(0.55, skin); f.addColorStop(1, shade);
   g.fillStyle = f; dot(g, [0, 0], 42);
+  if (o.shades) shades(g, dir);
   if (o.hat) hat(g, o.hat, dir);
   g.restore();
   if (o.hold) held(g, arms[0][2], o.hold, dir);
@@ -160,11 +161,34 @@ function hat(g, kind, dir) {
   } else if (kind === 'top') {
     g.fillStyle = '#2d2b3d'; rr(g, -34, -104, 68, 70, 6); g.fill(); g.stroke();
     g.fillStyle = '#8b2f3f'; g.fillRect(-31, -56, 62, 14); g.fillStyle = '#2d2b3d'; rr(g, -58, -42, 116, 15, 7); g.fill(); g.stroke();
+  } else if (kind === 'sam') { // stars-and-stripes top hat, the channel's mascot
+    g.save(); g.rotate(-0.1 * dir);
+    const crown = () => { g.beginPath(); g.moveTo(-36, -36); g.lineTo(-44, -128); g.lineTo(44, -128); g.lineTo(36, -36); g.closePath(); };
+    g.save(); crown(); g.fillStyle = '#fff'; g.fill(); g.clip(); g.fillStyle = '#d8293a';
+    for (let i = -3; i <= 3; i += 2) { g.beginPath(); g.moveTo(i * 10 - 5, -36); g.lineTo(i * 12.4 - 6.2, -130); g.lineTo(i * 12.4 + 6.2, -130); g.lineTo(i * 10 + 5, -36); g.fill(); }
+    g.fillStyle = '#23408e'; g.fillRect(-60, -70, 120, 40); g.restore();
+    crown(); g.stroke(); g.fillStyle = '#fff'; for (const x of [-24, 0, 24]) star(g, x, -55, 9.5);
+    g.fillStyle = '#23408e'; rr(g, -64, -45, 128, 17, 8); g.fill(); g.stroke(); g.restore();
   } else { // beanie / cap in the given colour
     g.fillStyle = kind; g.beginPath(); g.arc(0, -6, 45, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
     rr(g, -50, -17, 100, 19, 9); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -56, 13, 0, 7); g.fill(); g.stroke();
   }
+}
+
+export function star(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  g.closePath(); g.fill();
+}
+
+function shades(g, dir) {
+  g.save(); g.scale(dir, 1); g.fillStyle = INK; g.strokeStyle = INK; g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-40, -10); g.lineTo(40, -10); g.stroke();
+  for (const x of [-19, 19]) { g.beginPath(); g.roundRect(x - 16, -13, 32, 25, [4, 4, 13, 13]); g.fill(); }
+  g.fillStyle = 'rgba(255,255,255,.75)';
+  for (const x of [-19, 19]) { g.beginPath(); g.moveTo(x - 9, 2); g.lineTo(x - 2, -8); g.lineTo(x + 3, -8); g.lineTo(x - 4, 2); g.fill(); }
+  g.restore();
 }
 
 export function waffle(g, x, y, r, rot = 0) {
