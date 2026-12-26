@@ -1,0 +1,33 @@
+{
+  "title": "Discipline vs Excuses: 365 Days",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "day": "DAY",
+    "off": "DAYS OFF",
+    "hook1": "365 DAYS.",
+    "hook2": "WHO GETS THE HOUSE?",
+    "tagHero": "DISCIPLINE",
+    "tagLazy": "EXCUSES",
+    "tagToday": "TODAY",
+    "lazy1": "I'LL START\nTOMORROW.",
+    "lazy2": "TOMORROW.",
+    "grind1": "TIRED?",
+    "grind2": "RAIN?",
+    "grind3": "SNOW?",
+    "grind4": "EVERY DAY.",
+    "grindA": "ONE BRICK.",
+    "quit": "THE DAY HE ALMOST QUIT.",
+    "skip": "JUST SKIP\nONE DAY.",
+    "no": "NO.",
+    "storm": "THEN IT HIT.",
+    "stands1": "365 SMALL DAYS.",
+    "stands2": "ONE STRONG HOUSE.",
+    "come": "COME IN.",
+    "start": "START TODAY.",
+    "end1": "EXCUSES BREAK.",
+    "end2": "DISCIPLINE BUILDS."
+  }
+}

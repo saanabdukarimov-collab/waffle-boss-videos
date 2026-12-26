@@ -18,7 +18,7 @@ const open = async () => {
 };
 const first = await open(), { fps, duration } = await first.evaluate('story');
 if (flag === '--stills') {
-  for (const t of list.split(',')) fs.writeFileSync(path.join(out, `still-${t.padStart(5, '0')}.jpg`), Buffer.from(await first.evaluate(f => shot(f), Math.round(t * fps)), 'base64'));
+  for (const t of list.split(',')) fs.writeFileSync(path.join(out, `${name}-${Number(t).toFixed(2).padStart(5, '0')}.jpg`), Buffer.from(await first.evaluate(f => shot(f), Math.round(t * fps)), 'base64'));
 } else {
   const total = fps * duration, wav = path.join(out, `${name}.wav`), n = 4;
   execFileSync('python3', [path.join(root, 'videos', name, 'sound.py'), wav], { stdio: 'inherit' });

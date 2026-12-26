@@ -5,6 +5,7 @@ Vertical stickman shorts (1080×1920, 30 fps) drawn entirely in code: characters
 | Path | What it is |
 | --- | --- |
 | `src/engine.js` | Characters, walk cycles, streets, weather, captions, speech bubbles |
+| `src/synth.py` | Shared instruments and sound effects |
 | `src/render.mjs` | Renders a video to `out/<name>.mp4` |
 | `videos/<name>/story.json` | On-screen text, channel handle, length. Edit this to translate |
 | `videos/<name>/scenes.js` | The scenes and their timing |
@@ -22,5 +23,8 @@ node src/render.mjs give-first --stills 0,5.5,17  # single frames, seconds
 ## Videos
 
 - **give-first** (28 s): 100 days without a customer, one free waffle, and what came back.
+- **one-brick** (28 s): Discipline vs Excuses, 365 days, one brick a day, and the storm that settles it.
+
+A track placed at `music/<name>.wav` (not committed) is mixed in where the video's `sound.py` supports it.
 
 The Rubik font is under the SIL Open Font License (`fonts/LICENSE`).

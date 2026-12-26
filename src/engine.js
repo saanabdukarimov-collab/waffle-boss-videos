@@ -125,6 +125,11 @@ export function person(g, o) {
     g.fillStyle = o.tie; g.beginPath(); g.moveTo(sh[0] + 10 * dir, sh[1] + 8);
     g.lineTo(sh[0] + 19 * dir, sh[1] + 70); g.lineTo(sh[0] + 8 * dir, sh[1] + 84); g.lineTo(sh[0], sh[1] + 66); g.fill();
   }
+  if (o.patches) {
+    g.save(); g.translate(0, hipY); g.rotate(pose.lean * dir); g.strokeStyle = INK; g.lineWidth = 4;
+    for (const [px, py, c, r] of [[-13, -44, '#e0a83f', 0.15], [0, -88, '#4f8f8a', -0.12]]) { g.save(); g.translate(px * dir, py); g.rotate(r); g.fillStyle = c; g.fillRect(-9, -9, 19, 19); g.strokeRect(-9, -9, 19, 19); g.restore(); }
+    g.restore();
+  }
   if (o.apron) {
     g.save(); g.translate(0, hipY); g.rotate(pose.lean * dir);
     g.beginPath(); g.moveTo(-6 * dir, -98); g.lineTo(27 * dir, -98); g.lineTo(34 * dir, 46); g.lineTo(-20 * dir, 46); g.closePath();
@@ -138,6 +143,10 @@ export function person(g, o) {
   const f = g.createRadialGradient(-12, -16, 6, 0, 0, 46);
   f.addColorStop(0, skin); f.addColorStop(0.55, skin); f.addColorStop(1, shade);
   g.fillStyle = f; dot(g, [0, 0], 42);
+  if (o.glasses) {
+    g.fillStyle = INK; for (const x of [2, 30]) { rr(g, x * dir - 13, -13, 26, 19, 7); g.fill(); }
+    g.fillRect(Math.min(-34 * dir, 34 * dir), -11, 68, 6); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(-1 + 2 * dir, -9, 7, 4); g.fillRect(-1 + 30 * dir, -9, 7, 4);
+  }
   if (o.hat) hat(g, o.hat, dir);
   g.restore();
   if (o.hold) held(g, arms[0][2], o.hold, dir);
@@ -179,8 +188,14 @@ export function waffle(g, x, y, r, rot = 0) {
   g.restore();
 }
 
+export function brick(g, x, y, w, h, color = '#d9623f', lw = 6) {
+  box(g, x, y, w, h, Math.min(5, h / 5), color, INK, lw);
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x + lw, y + lw * 0.8, w - 2 * lw, h * 0.16);
+}
+
 function held(g, p, what, dir) {
   if (what === 'waffle') waffle(g, p[0] + 14 * dir, p[1] - 20, 32, 0.15 * dir);
+  if (what === 'brick') brick(g, p[0] - 30 + 10 * dir, p[1] - 34, 62, 32);
   if (what === 'cup') { box(g, p[0] - 4, p[1] - 44, 34, 46, 5, '#f6f1e7', INK, 6); g.fillStyle = '#7a4a2b'; g.fillRect(p[0], p[1] - 30, 26, 15); }
   if (what === 'umbrella') {
     g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.moveTo(p[0], p[1] + 14); g.lineTo(p[0], p[1] - 215); g.stroke();
@@ -308,6 +323,80 @@ export function street(name, seed, shopSign) {
   return (cache[key] = { sky, far, mid, shops, ground, M, edge: [p.sky[0], p.line] });
 }
 
+// An empty lot at the edge of town. Same layer structure as street(), so drawStreet() draws either.
+const LAND = {
+  day: ['#9fd3a0', '#7fbf80', '#8fce6a', '#62a04c', '#c59a6b', '#a27a50'], rain: ['#6f8590', '#5c7280', '#6f8a6d', '#4f6853', '#7d7068', '#5f544f'],
+  night: ['#333a78', '#282e66', '#3f5f86', '#2c4569', '#5d5a80', '#444266'], gold: ['#c98aa0', '#ac6f95', '#b9a558', '#8f7a4c', '#c98f72', '#a26e62'],
+  storm: ['#333c4a', '#29313e', '#435447', '#2f3d36', '#544d4c', '#3c3738'],
+};
+PAL.storm = { ...PAL.rain, sky: ['#141a26', '#2c3644', '#4b5866'], far: '#2b3441', mid: '#222a36', lit: 0.12 };
+export function lot(name, seed = 1) {
+  const key = 'lot' + name + seed; if (cache[key]) return cache[key];
+  const base = street(name === 'storm' ? 'storm' : name, seed), c = LAND[name], r = rng(seed + 40), M = base.M, CW = W + 2 * M;
+  const mk = fn => { const k = makeCanvas(CW, H), g = k.getContext('2d'); fn(g); return k; };
+  const hills = mk(g => {
+    g.lineWidth = 8; g.strokeStyle = INK;
+    [[c[0], 330, 120, 0.0042], [c[1], 215, 80, 0.0061]].forEach(([col, up, amp, f], j) => {
+      g.beginPath(); g.moveTo(-20, H); for (let x = -20; x <= CW + 20; x += 20) g.lineTo(x, GROUND - up - amp * Math.sin(x * f + j * 2 + seed)); g.lineTo(CW + 20, H); g.fillStyle = col; g.fill(); g.stroke();
+    });
+    for (let i = 0; i < 9; i++) { const x = 60 + i * (CW / 9) + r() * 90, s = 0.8 + r() * 0.5, y = GROUND - 95; g.save(); g.translate(x, y); g.scale(s, s); box(g, -11, -70, 22, 80, 3, '#6b4a3e', INK, 7); g.fillStyle = c[3]; for (const k of [0, 1, 2]) { g.beginPath(); g.moveTo(-78 + k * 14, -50 - k * 55); g.lineTo(0, -165 - k * 50); g.lineTo(78 - k * 14, -50 - k * 55); g.closePath(); g.fill(); g.stroke(); } g.restore(); }
+    for (let x = 0; x < CW; x += 92) { box(g, x, GROUND - 200, 26, 130, 5, '#d8c3a5', INK, 6); }
+    for (const y of [170, 118]) box(g, -20, GROUND - y, CW + 40, 20, 3, '#c9b190', INK, 6);
+    if (name !== 'day') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = { rain: 'rgba(60,75,100,.35)', night: 'rgba(30,30,100,.45)', gold: 'rgba(190,80,100,.2)', storm: 'rgba(15,22,40,.6)' }[name]; g.fillRect(0, GROUND - 330, CW, 400); }
+  });
+  const ground = mk(g => {
+    g.fillStyle = c[2]; g.fillRect(0, GROUND - 84, CW, H); g.fillStyle = INK; g.fillRect(0, GROUND - 88, CW, 7);
+    const f = g.createLinearGradient(0, GROUND + 60, 0, H); f.addColorStop(0, c[4]); f.addColorStop(1, c[5]);
+    g.beginPath(); g.moveTo(0, GROUND + 130); for (let x = 0; x <= CW; x += 30) g.lineTo(x, GROUND + 122 + 13 * Math.sin(x * 0.021) + 7 * Math.sin(x * 0.053)); g.lineTo(CW, H); g.lineTo(0, H); g.fillStyle = f; g.fill(); g.strokeStyle = INK; g.lineWidth = 7; g.stroke();
+    g.strokeStyle = c[3]; g.lineWidth = 6; g.lineCap = 'round'; for (let i = 0; i < 130; i++) { const x = r() * CW, y = GROUND - 60 + r() * 165; for (const d of [-9, 0, 9]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + d, y - 16); g.stroke(); } }
+    for (let i = 0; i < 46; i++) { const x = r() * CW, y = GROUND + 190 + r() * 320, q = 8 + r() * 20; g.fillStyle = c[5]; g.beginPath(); g.ellipse(x, y, q * 1.5, q * 0.8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(x - q * 0.3, y - q * 0.2, q * 0.8, q * 0.35, 0, 0, 7); g.fill(); }
+  });
+  return (cache[key] = { ...base, shops: hills, ground, edge: [PAL[name].sky[0], c[5]] });
+}
+
+// A brick house that goes up brick by brick. k = share of bricks laid; x is the left edge.
+export function house(g, x, k, o = {}) {
+  const cols = 9, rows = 19, bw = 50, bh = 25, w = cols * bw, y0 = GROUND + 4, r = rng(4), total = cols * rows, n = Math.floor(k * total + 1e-6);
+  g.save(); g.translate(x, 0);
+  if (n >= cols) { g.fillStyle = 'rgba(10,8,30,.28)'; g.beginPath(); g.ellipse(w / 2, y0, w * 0.56, 16, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < Math.min(n, total); i++) {
+    const row = Math.floor(i / cols), col = i % cols, off = row % 2 ? 0 : -bw / 2, bx = Math.max(0, col * bw + off), wide = row % 2 || col ? bw : bw / 2;
+    const c = ['#d9623f', '#cc5636', '#e27350', '#c94f33'][Math.floor(r() * 4)];
+    brick(g, bx, y0 - (row + 1) * bh, wide, bh, c, 4); if (row % 2 === 0 && col === cols - 1) brick(g, w - bw / 2, y0 - (row + 1) * bh, bw / 2, bh, c, 4);
+  }
+  const done = row => n >= row * cols;
+  const lit = o.lit ? '#ffe08a' : '#3a4a6b';
+  if (done(9)) { // door
+    box(g, 62, y0 - 9 * bh, 118, 9 * bh, 6, o.open ? '#ffe9a6' : '#6b4a3e', INK, 8);
+    if (!o.open) { box(g, 78, y0 - 9 * bh + 20, 86, 80, 5, '#7d5849', INK, 5); g.fillStyle = '#ffd36b'; dot(g, [160, y0 - 100], 8); }
+  }
+  if (done(13)) { box(g, 250, y0 - 11.5 * bh, 140, 120, 6, lit, INK, 8); g.fillStyle = INK; g.fillRect(316, y0 - 11.5 * bh, 8, 120); g.fillRect(250, y0 - 11.5 * bh + 56, 140, 8); box(g, 238, y0 - 11.5 * bh + 116, 164, 18, 5, '#efe6df', INK, 6); }
+  if (o.roof) {
+    const y = y0 - rows * bh, up = (1 - o.roof) * -260; g.save(); g.translate(0, up); g.globalAlpha = Math.min(1, o.roof * 3);
+    box(g, w - 120, y - 215, 62, 130, 4, '#b84a30', INK, 8); box(g, w - 130, y - 228, 82, 26, 5, '#d9623f', INK, 7);
+    g.beginPath(); g.moveTo(-46, y + 8); g.lineTo(w / 2, y - 205); g.lineTo(w + 46, y + 8); g.closePath(); g.fillStyle = '#3f5f8f'; g.strokeStyle = INK; g.lineWidth = 10; g.lineJoin = 'round'; g.fill(); g.stroke();
+    g.fillStyle = lit; g.beginPath(); g.arc(w / 2, y - 72, 34, 0, 7); g.fill(); g.lineWidth = 8; g.stroke(); g.beginPath(); g.moveTo(w / 2 - 34, y - 72); g.lineTo(w / 2 + 34, y - 72); g.moveTo(w / 2, y - 106); g.lineTo(w / 2, y - 38); g.stroke();
+    g.restore();
+  }
+  if (o.lit) { glow(g, 320, y0 - 230, 330, 'rgba(255,190,90,.55)'); if (o.open) glow(g, 121, y0 - 90, 380, 'rgba(255,200,110,.8)'); }
+  g.restore();
+}
+
+export function tent(g, x, y = GROUND, rot = 0, flap = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = INK; g.lineWidth = 9; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-170, 0); g.lineTo(-30 + flap, -260); g.lineTo(60 + flap, -260); g.lineTo(185, 0); g.closePath(); g.fillStyle = '#2f77c9'; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-170, 0); g.lineTo(-30 + flap, -260); g.lineTo(100, 0); g.closePath(); g.fillStyle = '#4b9be8'; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-85, 0); g.lineTo(-32 + flap * 0.8, -185); g.lineTo(25, 0); g.closePath(); g.fillStyle = '#1c2c4c'; g.fill(); g.stroke();
+  g.restore();
+}
+
+export function deckchair(g, x, y = GROUND, rot = 0, dir = 1) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(dir, 1); g.lineCap = 'round';
+  const l = (a, b, c, d, w, col) => { g.strokeStyle = INK; g.lineWidth = w + 11; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  l(-52, 0, 46, -96, 10, '#c98f55'); l(60, 0, -40, -96, 10, '#c98f55'); l(-34, -92, -110, -262, 17, '#ffc53d'); l(-34, -92, 68, -92, 17, '#ffc53d');
+  g.restore();
+}
+
 export function drawStreet(g, cam, st, between) {
   g.fillStyle = st.edge[0]; g.fillRect(0, 0, W, H / 2); g.fillStyle = st.edge[1]; g.fillRect(0, H / 2, W, H / 2);
   const put = c => q => q.drawImage(c, -st.M, 0);
@@ -353,8 +442,8 @@ export function cart(g, x, o = {}) {
 }
 
 // ---------- weather and finish ----------
-export function rain(g, t, n = 170) {
-  const r = rng(5); g.save(); g.lineCap = 'round';
+export function rain(g, t, n = 170, slant = 0) {
+  const r = rng(5); g.save(); if (slant) { g.translate(W / 2, H / 2); g.rotate(slant); g.scale(1.5, 1.5); g.translate(-W / 2, -H / 2); } g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
     const d = 0.4 + r() * 0.8, x0 = r() * 1300, v = 2300 * d, y = (r() * 2100 + t * v) % 2100 - 100;
     g.strokeStyle = `rgba(215,230,250,${0.22 * d})`; g.lineWidth = 3.4 * d; g.beginPath(); g.moveTo(x0 - y * 0.12, y); g.lineTo(x0 - y * 0.12 - 9 * d, y + 78 * d); g.stroke();
