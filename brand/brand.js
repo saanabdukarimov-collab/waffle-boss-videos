@@ -108,10 +108,29 @@ export function banner() {
   return c;
 }
 
-export function avatar() {
-  const c = makeCanvas(1024, 1024), g = c.getContext('2d');
-  const f = g.createRadialGradient(512, 560, 80, 512, 512, 720); f.addColorStop(0, '#ffe07a'); f.addColorStop(1, '#f7a928'); g.fillStyle = f; g.fillRect(0, 0, 1024, 1024);
-  rays(g, 512, 600, 900, 16, 0.1, 'rgba(255,255,255,1)', 0.6);
+// Profile picture backgrounds, each drawn on a 1024x1024 canvas.
+const wash = (g, inner, outer) => {
+  const f = g.createRadialGradient(512, 560, 80, 512, 512, 720); f.addColorStop(0, inner); f.addColorStop(1, outer);
+  g.fillStyle = f; g.fillRect(0, 0, 1024, 1024);
+};
+export const BACKDROPS = {
+  gold: g => { wash(g, '#ffe07a', '#f7a928'); rays(g, 512, 600, 900, 16, 0.1, '#fff', 0.6); },
+  city: g => {
+    const f = g.createLinearGradient(0, 0, 0, 1024); ['#2f8fe0', '#8fd0f7', '#ffe9b8'].forEach((k, i) => f.addColorStop(i / 2, k));
+    g.fillStyle = f; g.fillRect(0, 0, 1024, 1024); rays(g, 512, 640, 900, 16, 0.1, '#fff', 0.45);
+    skyline(g, '#7db6da', 1024, 260, 470, 4); tower(g, 215, 1024, 820, '#7db6da'); tower(g, 850, 1024, 700, '#7db6da'); skyline(g, '#5c93c4', 1024, 110, 260, 8);
+  },
+  red: g => { wash(g, '#ff6a5e', '#c3182c'); rays(g, 512, 600, 900, 16, 0.1, '#fff', 0.55); },
+  night: g => {
+    wash(g, '#3d55b8', '#0d1440'); const r = rng(21); g.fillStyle = '#fff';
+    for (let i = 0; i < 34; i++) { const a = r() * 7, d = 330 + r() * 230; g.globalAlpha = 0.5 + r() * 0.5; star(g, 512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 10 + r() * 16); }
+    g.globalAlpha = 1; glow(g, 512, 520, 520, 'rgba(255,205,100,.95)');
+  },
+  green: g => { wash(g, '#8fe6a4', '#1f8f55'); rays(g, 512, 600, 900, 16, 0.1, '#fff', 0.45); },
+};
+
+export function avatar(backdrop = 'gold') {
+  const c = makeCanvas(1024, 1024), g = c.getContext('2d'); BACKDROPS[backdrop](g);
   person(g, { x: 518, y: 2136, s: 4.1, dir: 1, ...SUIT, pose: { legs: [[0.1, 0.1], [-0.1, -0.1]], arms: [[0.85, 0.3], [-0.85, -0.3]], lean: 0, head: 0 } });
   return c;
 }
