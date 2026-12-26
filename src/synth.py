@@ -1,5 +1,6 @@
 """Shared instruments and effects for the shorts, synthesised with NumPy (no samples)."""
 import numpy as np
+from scipy.io import wavfile
 from scipy.signal import butter, sosfilt, fftconvolve
 
 SR, DUR = 44100, 28
@@ -72,3 +73,14 @@ def ha(t, f):
     x = tt(.17); src = 2 * ((np.cumsum(f * (1.12 - .5 * x)) / SR) % 1) - 1
     v = filt(src, [600, 1000], "band") * 1.4 + filt(src, [1100, 1500], "band") * .8 + filt(noise(.17), [900, 2500], "band") * .1 * np.exp(-x * 40)
     put("fx", t, fade(v * np.exp(-x * 11), .015, .04), .55, -.3)
+
+
+def master(out, track):
+    """Write the effects bus to `out`, over the supplied music track if that file exists."""
+    mix = bus["fx"].copy()
+    if track.exists():
+        sr, m = wavfile.read(track); assert sr == SR and m.ndim == 2, "music must be 44.1 kHz stereo"
+        m = m[:N] / 32768; mix[: len(m)] = mix[: len(m)] * .75 + m / np.abs(m).max() * .8
+    mix = np.tanh(mix); mix[-int(.08 * SR):] *= np.linspace(1, 0, int(.08 * SR))[:, None]
+    mix *= (.89 if track.exists() else .7) / np.abs(mix).max()
+    wavfile.write(out, SR, (mix * 32767).astype(np.int16))

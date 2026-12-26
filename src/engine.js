@@ -56,6 +56,13 @@ export function layer(g, cam, depth, draw) {
 }
 
 // ---------- characters ----------
+// First k (0..1) of a polyline's length: lets a limb be rubbed out from its far end, or drawn in.
+function cut(pts, k) {
+  const len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); let left = len.reduce((a, b) => a + b, 0) * k; const out = [pts[0]];
+  for (let i = 0; i < len.length && left > 0; i++) { const q = Math.min(1, left / len[i]); out.push([lerp(pts[i][0], pts[i + 1][0], q), lerp(pts[i][1], pts[i + 1][1], q)]); left -= len[i]; }
+  return out;
+}
+
 const fk = (x, y, a, l, dir) => [x + Math.sin(a) * l * dir, y + Math.cos(a) * l];
 
 function limb(g, pts, w, color, shade) {
@@ -88,7 +95,8 @@ export function mix(a, b, k) {
 }
 
 /* o: {x, y, s, dir, pose, skin, shade, top, topShade, pants, apron, hat, hair, tie, bag, hold, blink}
-   Angles are measured from straight down, positive = towards `dir`. Returns joint positions. */
+   Angles are measured from straight down, positive = towards `dir`. Returns joint positions.
+   parts: {legF, legB, armF, armB, torso} 0..1 draws a partly erased body; hipY overrides the hip height. */
 export function person(g, o) {
   const { x, s = 1, dir = 1, pose } = o, y = o.y ?? GROUND;
   const skin = o.skin || '#ffffff', shade = o.shade || '#c9cede';
@@ -96,7 +104,7 @@ export function person(g, o) {
   const legs = pose.legs.map(([a, b]) => {
     const k = fk(0, 0, a, L.th, dir); return [[0, 0], k, fk(k[0], k[1], b, L.sh, dir)];
   });
-  const hipY = -Math.max(...legs.map(l => l[2][1])) - 12;
+  const hipY = o.hipY ?? -Math.max(...legs.map(l => l[2][1])) - 12, part = k => o.parts?.[k] ?? 1;
   const at = p => [p[0], p[1] + hipY];
   const sh = [Math.sin(pose.lean) * L.to * dir, hipY - Math.cos(pose.lean) * L.to];
   const arms = pose.arms.map(([a, b]) => {
@@ -110,22 +118,23 @@ export function person(g, o) {
   g.scale(s, s);
   const sleeve = o.top || skin, sleeveS = o.topShade || o.top || shade;
   const pants = o.pants || skin, pantsS = o.pants || shade;
-  const drawArm = a => {
-    limb(g, a, 25, sleeve, sleeveS);
-    if (o.top) { g.fillStyle = INK; dot(g, a[2], 18); g.fillStyle = skin; dot(g, a[2], 12.5); }
+  const drawArm = (a, k) => {
+    if (k <= 0) return; limb(g, cut(a, k), 25, sleeve, sleeveS);
+    if (o.top && k === 1) { g.fillStyle = INK; dot(g, a[2], 18); g.fillStyle = skin; dot(g, a[2], 12.5); }
   };
-  const drawLeg = l => {
+  const drawLeg = (l, k) => {
+    if (k <= 0) return;
     const p = l.map(at), f = p[2];
-    limb(g, [...p, [f[0] + 20 * dir, f[1]]], 27, pants, pantsS);
+    limb(g, cut([...p, [f[0] + 20 * dir, f[1]]], k), 27, pants, pantsS);
   };
-  drawArm(arms[1]); if (o.holdBack) held(g, arms[1][2], o.holdBack, dir);
-  drawLeg(legs[1]); drawLeg(legs[0]);
-  limb(g, [[0, hipY], sh], 38, sleeve, sleeveS);
+  drawArm(arms[1], part('armB')); if (o.holdBack) held(g, arms[1][2], o.holdBack, dir);
+  drawLeg(legs[1], part('legB')); drawLeg(legs[0], part('legF'));
+  if (part('torso') > 0) limb(g, cut([sh, [0, hipY]], part('torso')), 38, sleeve, sleeveS);
   if (o.tie) {
     g.fillStyle = o.tie; g.beginPath(); g.moveTo(sh[0] + 10 * dir, sh[1] + 8);
     g.lineTo(sh[0] + 19 * dir, sh[1] + 70); g.lineTo(sh[0] + 8 * dir, sh[1] + 84); g.lineTo(sh[0], sh[1] + 66); g.fill();
   }
-  if (o.patches) {
+  if (o.patches && part('torso') === 1) {
     g.save(); g.translate(0, hipY); g.rotate(pose.lean * dir); g.strokeStyle = INK; g.lineWidth = 4;
     for (const [px, py, c, r] of [[-13, -44, '#e0a83f', 0.15], [0, -88, '#4f8f8a', -0.12]]) { g.save(); g.translate(px * dir, py); g.rotate(r); g.fillStyle = c; g.fillRect(-9, -9, 19, 19); g.strokeRect(-9, -9, 19, 19); g.restore(); }
     g.restore();
@@ -137,7 +146,18 @@ export function person(g, o) {
     g.beginPath(); g.moveTo(-23 * dir, -28); g.lineTo(31 * dir, -28); g.stroke();
     g.restore();
   }
-  g.save(); g.translate(head[0], head[1]); g.rotate(ha * dir); g.scale(big, big);
+  face(g, { ...o, x: head[0], y: head[1], s: big, rot: ha * dir });
+  if (o.hold) held(g, arms[0][2], o.hold, dir);
+  drawArm(arms[0], part('armF'));
+  g.restore();
+  const out = p => [x + p[0] * s, y + p[1] * s];
+  return { head: out(head), hand: out(arms[0][2]), hand2: out(arms[1][2]) };
+}
+
+// Just a head, with whatever it wears.
+export function face(g, o) {
+  const dir = o.dir || 1, skin = o.skin || '#ffffff', shade = o.shade || '#c9cede';
+  g.save(); g.translate(o.x, o.y); g.rotate(o.rot || 0); g.scale(o.s, o.s);
   if (o.hair) { g.fillStyle = INK; dot(g, [-8 * dir, -8], 53); g.fillStyle = o.hair; dot(g, [-8 * dir, -8], 46); }
   g.fillStyle = INK; dot(g, [0, 0], 49);
   const f = g.createRadialGradient(-12, -16, 6, 0, 0, 46);
@@ -149,11 +169,6 @@ export function person(g, o) {
   }
   if (o.hat) hat(g, o.hat, dir);
   g.restore();
-  if (o.hold) held(g, arms[0][2], o.hold, dir);
-  drawArm(arms[0]);
-  g.restore();
-  const out = p => [x + p[0] * s, y + p[1] * s];
-  return { head: out(head), hand: out(arms[0][2]), hand2: out(arms[1][2]) };
 }
 
 export function dot(g, p, r) { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); }
@@ -206,7 +221,7 @@ function held(g, p, what, dir) {
 }
 
 // ---------- text ----------
-const font = px => `900 ${px}px Rubik`;
+export const font = px => `900 ${px}px Rubik`;
 
 export function caption(g, lines, t, t0, t1, y) {
   if (t < t0 || t > t1) return;

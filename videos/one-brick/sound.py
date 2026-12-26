@@ -4,7 +4,6 @@ Put the track, already cut to 28 s with its drop at 16 s, at music/one-brick.wav
 import sys
 from pathlib import Path
 import numpy as np
-from scipy.io import wavfile
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR / "src"))
 from synth import *
@@ -45,11 +44,4 @@ pop(20.65); pop(22.0); ding(22.6, 84, .3); pop(22.85, 1.4)
 clack(25.1, .7, -.4); thud(24.3); ding(25.9, 91, .2)
 for i in range(4): put("fx", 24.6 + i * .5, keys(98 + (i * 5) % 7, .25), .05, .5)  # birds
 
-fx = bus["fx"]; mix = fx * 1.0
-track = ROOT_DIR / "music" / "one-brick.wav"
-if track.exists():
-    sr, m = wavfile.read(track); assert sr == SR and m.ndim == 2, "music must be 44.1 kHz stereo"
-    m = m[:N] / 32768; mix[: len(m)] = mix[: len(m)] * .75 + m / np.abs(m).max() * .8
-mix = np.tanh(mix); mix[-int(.08 * SR):] *= np.linspace(1, 0, int(.08 * SR))[:, None]
-mix *= (.89 if track.exists() else .7) / np.abs(mix).max()
-wavfile.write(sys.argv[1], SR, (mix * 32767).astype(np.int16))
+master(sys.argv[1], ROOT_DIR / "music" / "one-brick.wav")

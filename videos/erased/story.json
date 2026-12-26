@@ -1,0 +1,28 @@
+{
+  "title": "Every excuse erases you",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "you": "YOU",
+    "hook1": "EVERY EXCUSE",
+    "hook2": "ERASES YOU.",
+    "eraser": "EXCUSES",
+    "pencil": "DISCIPLINE",
+    "x1": "5 MORE\nMINUTES.",
+    "x2": "TOO TIRED.",
+    "x3": "TOO BUSY.",
+    "x4": "TOO LATE NOW.",
+    "x5": "TOMORROW.",
+    "left": "8% LEFT.",
+    "tempt": "ONE MORE\nEXCUSE?",
+    "no": "NO.",
+    "small1": "ONE SMALL THING.",
+    "small2": "EVERY DAY.",
+    "skip": "SKIP\nTODAY?",
+    "never": "NOT TODAY.",
+    "end1": "DISCIPLINE",
+    "end2": "DRAWS YOU BACK."
+  }
+}
