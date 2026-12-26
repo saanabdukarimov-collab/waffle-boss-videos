@@ -226,6 +226,16 @@ export function bubble(g, text, t, t0, t1, x, y, tip, o = {}) {
   g.restore();
 }
 
+// Coloured name plate over a character's head.
+export function tag(g, text, x, y, color, t = 1, t0 = 0, t1 = 99) {
+  if (t < t0 || t > t1) return;
+  const k = (t0 ? outBack(prog(t, t0, t0 + 0.2)) : 1) * (1 - prog(t, t1 - 0.1, t1)); if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(k, k); g.font = font(40); const w = g.measureText(text).width + 44;
+  g.lineJoin = 'round'; g.fillStyle = INK; g.beginPath(); g.moveTo(-20, 26); g.lineTo(0, 54); g.lineTo(20, 26); g.fill();
+  box(g, -w / 2, -32, w, 64, 14, color, INK, 8); g.fillStyle = color; g.beginPath(); g.moveTo(-11, 25); g.lineTo(0, 42); g.lineTo(11, 25); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 3); g.restore();
+}
+
 export function hud(g, left, right, pulse = 0) {
   g.save(); g.textBaseline = 'middle'; g.textAlign = 'left';
   const cell = (x, w, [label, value], accent, p) => {

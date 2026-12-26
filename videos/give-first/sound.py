@@ -1,5 +1,5 @@
 """Original score and sound effects for "Give first", synthesised from scratch (no samples).
-Usage: python3 sound.py out.wav [--no-music]   120 BPM: one beat = 0.5 s, one bar = 2 s, the drop lands at 16 s."""
+Usage: python3 sound.py out.wav [--no-music]   90 BPM slowed funk in D minor: one beat = 2/3 s, so every cut (4, 8, 14, 16, 20 s) falls on a beat."""
 import sys
 import numpy as np
 from scipy.io import wavfile
@@ -77,12 +77,13 @@ def ha(t, f):
     put("fx", t, fade(v * np.exp(-x * 11), .015, .04), .55, -.3)
 
 
-CH = {"Am": (57, 60, 64), "F": (53, 57, 60), "C": (55, 60, 64), "G": (55, 59, 62), "Dm": (57, 62, 65)}
-ROOT = {"Am": 33, "F": 29, "C": 36, "G": 31, "Dm": 38}
 
-# --- score: one motif in the 3-3-2 rhythm of Brazilian funk, retold in the mood of each scene
-S = .125  # a sixteenth
-MOTIF = {"Am": (76, 76, 74, 72, 74, 76), "F": (72, 72, 69, 72, 74, 72), "C": (76, 79, 76, 74, 72, 74), "G": (71, 74, 71, 67, 69, 71)}
+# --- score: one motif in the 3-3-2 rhythm of Brazilian funk, slowed down, retold in the mood of each scene
+BAR = 8 / 3
+S = BAR / 16
+CH = {"Dm": (62, 65, 69), "Bb": (58, 62, 65), "F": (60, 65, 69), "C": (60, 64, 67), "Gm": (58, 62, 67)}
+ROOT = {"Dm": 38, "Bb": 34, "F": 41, "C": 36}
+MOTIF = {"Dm": (69, 69, 67, 65, 67, 69), "Bb": (65, 65, 62, 65, 67, 65), "F": (69, 72, 69, 67, 65, 67), "C": (64, 67, 64, 60, 62, 64)}
 HITS = (0, 3, 6, 8, 11, 14)
 
 
@@ -109,56 +110,57 @@ def chop(m, d=.16):
     return fade(sum(filt(src, [f * .88, f * 1.12], "band") * a for f, a in ((530, 1.5), (1840, 1), (2480, .6))) * np.exp(-t * 6), .008, .03)
 
 
-def motif(t0, c, play, gain, up=0, pan=0.0):
+def sub808(m, d=.62):
+    """Long slowed 808: a deep tail with enough drive to survive a phone speaker."""
+    t = tt(d); f = hz(m); ph = 2 * np.pi * np.cumsum(f * (1 + 1.8 * np.exp(-t * 35))) / SR
+    grit = filt(np.tanh(8 * np.sin(ph)), [180, 2200], "band")
+    return fade((np.tanh(1.8 * np.sin(ph)) + .5 * grit * np.exp(-t * 3)) * np.exp(-t * 1.6), .002, .08)
+
+
+def section(t):
+    return "hook" if t < 4 else "rival" if t < 8 else "gift" if t < 14 else "quit" if t < 16 else "drop"
+
+
+CHORDS = ("Dm", "Bb", "Dm", "Dm", "Bb", None, "Dm", "Bb", "F", "C", "Dm")
+for b, c in enumerate(CHORDS):
+    if not c: continue
     prev = None
-    for h, m in zip(HITS, MOTIF[c]): put("music", t0 + h * S, play(m + up, prev), gain, pan); prev = m + up
-
-
-def beat(t0, c, full=True, stop=16):
-    root = ROOT[c] + (12 if ROOT[c] < 33 else 0)
-    for h in (0, 3, 6, 10, 12):
-        if h < stop: put("drums", t0 + h * S, kick(), .66 if h in (0, 6, 12) else .42)
-    for h in (4, 7, 12, 15) if full else (4, 12):
-        if h < stop: put("drums", t0 + h * S, clap(), .5 if h in (4, 12) else .26)
-    for h, m in ((3, 50), (6, 55), (11, 50), (14, 57)):
-        if full and h < stop: put("drums", t0 + h * S, tom(m), .26, .3)
-    for h in range(0, 16, 2 if not full else 1):
-        if h < stop: put("drums", t0 + h * S, hat(), (.1, .05, .17, .05)[h % 4], -.25)
-    for h in HITS:
-        if h < stop: put("music", t0 + h * S, growl(root), .27 if full else .22)
-
-
-# 0-4 s: the hook, bouncy from the first frame
-for b, c in enumerate(("Am", "F")):
-    beat(b * 2, c, False); put("music", b * 2, pad(CH[c], 2.2, 1300), .16)
-    motif(b * 2, c, lambda m, p: cowbell(m + 12, .3), .5, 0, .1); motif(b * 2, c, lambda m, p: keys(m, .6), .32)
-# 4-8 s: the rival. Half-time, low and mocking
+    for h in range(16):
+        t = b * BAR + h * S + 1e-6; part = section(t)
+        if part in ("gift", "quit") or t > 27.2: prev = None; continue
+        drop, dark = part == "drop", part == "rival"
+        if h in (0, 6, 10) or drop and h == 3: put("drums", t, kick(), .72 if h != 3 else .4)
+        if h in (4, 12) or drop and h in (7, 15): put("drums", t, clap(), .55 if h in (4, 12) else .26)
+        if drop and h in (3, 6, 11, 14): put("drums", t, tom(48 + h % 4 * 3), .28, .3)
+        if h % 2 == 0 or drop: put("drums", t, hat(.07 if h % 4 == 2 else .05), (.12, .05, .2, .05)[h % 4], -.25)
+        if h in HITS:
+            m = MOTIF[c][HITS.index(h)]
+            put("music", t, sub808(ROOT[c], .5), .34 if drop else .28)
+            if drop:
+                put("music", t, lead(m, .42, prev), .42); put("music", t, cowbell(m + 12, .34), .34, .2); put("music", t, keys(m + 12, 1.2), .12, -.2)
+            elif dark: put("music", t, lead(m - 12, .42, prev), .3); put("music", t, cowbell(m, .3), .16, .2)
+            else: put("music", t, cowbell(m + 12, .34), .5, .1); put("music", t, keys(m, .9), .32)
+            prev = m if drop else m - 12
+        if drop and h in (2, 5, 10, 13): put("music", t, chop(50 if h < 8 else 53, .22), .8, -.3)
+# held chords under the beat
+for t, d, c, cut, g in ((0, 2.8, "Dm", 1300, .2), (2.667, 1.5, "Bb", 1300, .2), (4, 1.5, "Bb", 600, .3), (5.333, 2.8, "Dm", 600, .32),
+                        (16, 2.9, "Dm", 2400, .2), (18.667, 2.9, "Bb", 2400, .2), (21.333, 2.9, "F", 2400, .2), (24, 2.9, "C", 2400, .2)):
+    put("music", t, pad(CH[c], d, cut), g)
 r = filt(noise(4.4), [700, 7000], "band"); put("fx", 3.9, fade(r, .3, .3), .05)
-for b, c in enumerate(("Am", "F")):
-    t0 = 4 + b * 2; put("music", t0, pad([m - 12 for m in CH[c]], 2.3, 600), .32); motif(t0, c, lambda m, p: lead(m, .3, p), .24, -12)
-    for h in (0, 6): put("drums", t0 + h * S, kick(), .8); put("music", t0 + h * S, growl(ROOT[c] + (12 if ROOT[c] < 33 else 0), .6), .42)
-    put("drums", t0 + 8 * S, clap(), .5)
-    for h in range(0, 16, 2): put("drums", t0 + h * S, hat(), .09)
-# 8-14 s: the gift. The same motif, slow, on piano and strings
-slow = [(0, 76, 81), (1, 74, 77), (1.5, 72, 76), (2, 72, 69), (3, 74, 77), (3.5, 72, 76), (4, 76, 79), (4.75, 79, 84), (5.25, 76, 79)]
-for b, c in enumerate(("Am", "F", "C")):
-    put("music", 8 + b * 2, pad(CH[c], 2.7, 1500), .3); put("music", 8 + b * 2, pad([m + 12 for m in CH[c]], 2.7, 2200), .12); put("music", 8 + b * 2, keys(ROOT[c] + 12, 2.4), .3)
-    for i in range(8): put("music", 8 + b * 2 + i * .25, keys(CH[c][(0, 1, 2, 1, 0, 1, 2, 1)[i]], 1, .5), .13, (-1) ** i * .35)
-for t, m, h in slow: put("music", 8 + t, keys(m, 2, .8), .32); put("music", 8 + t, keys(h, 1.8, .4), .12, .2)
-# 14-16 s: he gives up. Two bare chords, then the riser
-put("music", 14, pad(CH["Dm"], 1.6, 700), .3); put("music", 14, keys(62, 2, .5), .4); put("music", 14, keys(65, 2, .5), .3); put("music", 14.75, keys(60, 1.4, .5), .35)
+# 8-14 s: the gift. The same motif on piano and strings, no drums
+for t, d, c in ((8, 2.9, "Dm"), (10.667, 2.9, "Bb"), (13.333, .9, "F")):
+    put("music", t, pad(CH[c], d, 1500), .32); put("music", t, pad([m + 12 for m in CH[c]], d, 2200), .13); put("music", t, keys(ROOT[c] + 12, 2.4), .3)
+    for i in range(2 if d < 1 else 8): put("music", t + i * 2 * S, keys(CH[c][(0, 1, 2, 1, 0, 1, 2, 1)[i]], 1.1, .5), .14, (-1) ** i * .35)
+B = 2 / 3
+for t, m, h in ((0, 69, 74), (1, 67, 70), (1.5, 65, 69), (2, 65, 62), (3, 67, 70), (4, 65, 69), (5, 69, 74), (5.75, 72, 77), (6.5, 69, 74), (7.5, 67, 70), (8, 69, 72)):
+    put("music", 8 + t * B, keys(m, 2, .8), .34); put("music", 8 + t * B, keys(h, 1.8, .4), .12, .2)
+# 14-16 s: he gives up. Bare chords, then the riser
+put("music", 14, pad(CH["Gm"], 1.6, 700), .3)
+for t, m in ((14, 58), (14, 62), (14 + B, 57), (14 + 2 * B, 55)): put("music", t, keys(m, 1.5, .5), .38)
 k = np.linspace(0, 1, SR); put("fx", 15, filt(noise(1), [500, 6000], "band") * k ** 3, .22)
-for i in range(8): put("drums", 15.25 + i * (.75 / 8), clap(), .08 + .04 * i)
-# 16-28 s: the drop
-for b, c in enumerate(("Am", "F", "C", "G", "Am", "F")):
-    t0 = 16 + b * 2; stop = 12 if b == 5 else 16
-    beat(t0, c, True, stop); put("music", t0, pad([m + 12 for m in CH[c]], 2.2 if stop == 16 else 1.6, 2400), .15)
-    prev = None
-    for h, m in zip(HITS, MOTIF[c]):
-        if h < stop: put("music", t0 + h * S, lead(m, .3, prev), .42); put("music", t0 + h * S, cowbell(m + 12, .26), .3, .2); prev = m
-    for h in (2, 5, 10, 13):
-        if h < stop: put("music", t0 + h * S, chop(57 if h < 8 else 60), .8, -.3)
-put("music", 27.5, growl(33, .5), .5); put("music", 27.5, lead(69, .4), .2); put("drums", 27.5, kick(), .9); put("drums", 27.5, clap(), .5)
+for i in range(8): put("drums", 14 + 2 * B + i * B / 8, clap(), .08 + .04 * i)
+# last hit, on beat 41
+put("music", 27.333, sub808(38, .6), .5); put("music", 27.333, lead(62, .55), .25); put("music", 27.333, keys(74, .6), .2); put("drums", 27.333, kick(), .9); put("drums", 27.333, clap(), .5)
 
 # --- effects on the picture
 thud(0); pop(2.3)
@@ -181,11 +183,11 @@ if "--no-music" in sys.argv:  # effects only, for adding a licensed track in the
     bus["music"][:] = 0; bus["drums"][:] = 0
 
 # --- mix: room, side-chain, limiter
-ir = noise(1.3) * np.exp(-tt(1.3) * 5.5); ir = filt(ir, 4500); ir /= np.sqrt((ir ** 2).sum())
+ir = noise(1.8) * np.exp(-tt(1.8) * 3.6); ir = filt(ir, 4500); ir /= np.sqrt((ir ** 2).sum())
 wet = np.stack([fftconvolve(bus["music"][:, c] + .5 * bus["fx"][:, c], np.roll(ir, 300 * c))[:N] for c in (0, 1)], 1)
 duck = np.ones(N)
-for i in range(23):
-    a = int((16 + i * .5) * SR); d = tt(.3); duck[a:a + len(d)] = np.minimum(duck[a:a + len(d)], 1 - .45 * np.exp(-d * 11))
+for i in range(18):
+    a = int((16 + i * 2 / 3) * SR); d = tt(.3); duck[a:a + len(d)] = np.minimum(duck[a:a + len(d)], 1 - .45 * np.exp(-d * 11))
 mix = (bus["music"] + .22 * wet) * duck[:, None] + bus["drums"] + bus["fx"]
 mix = np.stack([filt(mix[:, c], 28, "high") for c in (0, 1)], 1)
 mix = np.tanh(mix * (.8 if "--no-music" in sys.argv else 1.35)); mix[-int(.08 * SR):] *= np.linspace(1, 0, int(.08 * SR))[:, None]

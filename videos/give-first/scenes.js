@@ -8,11 +8,13 @@ const PEOPLE = [
   ['#e3a24f', '#c08439', '#51405a'], ['#9a7fd1', '#7c64b0', '#34385c'], ['#e8e2d6', '#c5bdb0', '#5a4a52'],
 ].map(([top, topShade, pants], i) => ({ top, topShade, pants, skin: '#e4e6f0', shade: '#b4b9cc', hair: [0, '#5a3b2e', 0, '#e2b04a', '#2e2a3a', 0][i] || undefined }));
 
+const C = { hero: '#e2562f', kid: '#1f9d8c', rival: '#6a4fd0' }; // name plate colours
+
 const waving = t => { const p = stand(t); p.arms[0] = [2.15 + 0.1 * Math.sin(t * 13), 2.55 + 0.42 * Math.sin(t * 13)]; return p; };
 const sad = t => ({ legs: [[0.1, 0.02], [-0.08, -0.14]], arms: [[0.16, 0.1], [0.02, 0.06]], lean: 0.2 + 0.015 * Math.sin(t * 2), head: 0.38 });
 const reach = up => { const p = stand(0); p.arms[0] = [0.95 + up, 1.3 + up]; p.lean = 0.1; return p; };
 const cheer = (t, i = 0) => { const p = stand(t), a = Math.sin(t * 11 + i) * 0.22; p.arms = [[2.3 + a, 2.75 + a], [-2.3 + a, -2.75 + a]]; return p; };
-const hop = (t, i = 0, h = 34) => Math.abs(Math.sin(t * Math.PI * 2 + i * 1.7)) * h; // one hop per beat
+const hop = (t, i = 0, h = 34) => Math.abs(Math.sin(t * Math.PI * 1.5 + i * 1.7)) * h; // one hop per beat at 90 BPM
 
 // Someone crossing the frame at a constant speed, feet matched to the ground.
 function walker(g, i, t, t0, from, v, y = GROUND - 26, extra = {}) {
@@ -28,12 +30,13 @@ function opening(g, t, T) {
   E.layer(g, cam, 1, q => {
     walker(q, 0, t, 0, 900, -330); walker(q, 1, t, 1.1, -200, 360); walker(q, 5, t, 2.3, 1250, -370);
     tip = person(q, { ...HERO, x: 225, dir: 1, pose: t < 3.1 ? waving(t) : mix(waving(t), sad(t), ease(prog(t, 3.1, 3.6))) }).head;
+    E.tag(q, T.tagHero, tip[0], tip[1] - 215, C.hero, t, 0, 2.3);
     E.cart(q, 640, { sign: T.cart, stock: 4 });
     walker(q, 3, t, 0.5, 1400, -480, GROUND + 92, { s: 1.32 });
   });
   const over = () => {
     E.hud(g, [T.day, 1 + Math.floor(29 * ease(prog(t, 1.4, 3.9)))], [T.sold, '0']);
-    caption(g, [{ text: T.hook1, size: 128 }, { text: T.hook2, size: 118, color: '#ff5a4f' }], t, 0, 2.2, 390);
+    caption(g, [{ text: T.hook1, size: 128 }, { text: T.hook2, size: 118, color: '#ff5a4f' }], t, 0, 3.95, 390);
     bubble(g, T.call, t, 2.3, 3.4, 300, 690, [tip[0] + 14, tip[1] - 150]);
   };
   return { vignette: 0.35, over };
@@ -57,14 +60,16 @@ function rival(g, t, T) {
     a = person(q, { ...HERO, x: 520, dir: -1, pose: mix(stand(t), sad(t), ease(prog(t, 0.9, 2.2))) });
     const x = move(t, 0, 0.75, -190, 235), w = walk(x / 74, 0.95), p = stand(t); p.arms[0] = [0.55, 2.3]; p.lean = laugh - (t > 2.1 ? 0.12 : 0); p.head = laugh * 2;
     b = person(q, { x, s: 1.36, dir: 1, top: '#34314a', topShade: '#262338', pants: '#2b2940', tie: '#c33d4a', skin: '#c9ccda', shade: '#989db4', hat: 'top', hold: 'umbrella', pose: mix(w, p, ease(prog(t, 0.6, 0.85))) });
+    E.tag(q, T.tagRival, b.head[0] + 60, b.head[1] - 345, C.rival);
   });
   E.rain(g, t);
   const over = () => {
     E.hud(g, [T.day, 30 + Math.floor(t * 9)], [T.sold, '0']);
-    bubble(g, T.rival, t, 0.9, 2.5, 590, 540, [b.head[0] + 66, b.head[1] - 22], { dark: true, size: 74 });
+    caption(g, [{ text: T.laughed, size: 104 }], t, 0.1, 3.95, 365);
+    bubble(g, T.rival, t, 0.9, 2.5, 700, 590, [b.head[0] + 66, b.head[1] - 22], { dark: true, size: 74 });
     if (t > 2.2) for (let i = 0; i < 7; i++) {
       const k = prog(t, 2.2 + i * 0.2, 3.1 + i * 0.2); if (k <= 0 || k >= 1) continue;
-      g.save(); g.translate(400 + (i % 3) * 190 + k * 70, 860 - k * 330 - (i % 2) * 50); g.rotate(-0.2 + (i % 3) * 0.2); g.globalAlpha = Math.min(1, 4 * (1 - k));
+      g.save(); g.translate(400 + (i % 3) * 190 + k * 70, 900 - k * 300 - (i % 2) * 50); g.rotate(-0.2 + (i % 3) * 0.2); g.globalAlpha = Math.min(1, 4 * (1 - k));
       g.font = `900 ${84 + (i % 3) * 22}px Rubik`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 22; g.strokeText(T.laugh, 0, 0);
       g.fillStyle = i % 2 ? '#fff' : '#ff5a4f'; g.fillText(T.laugh, 0, 0); g.restore();
     }
@@ -84,15 +89,16 @@ function gift(g, t, T) {
     b = person(q, { ...KID, x: kx, y: GROUND - (t > 4.4 ? hop(t, 0, 22) : 0), dir: 1, hold: took ? 'waffle' : undefined, pose: kp });
     const look = stand(t); look.arms[0] = [0.5, 1.75]; look.head = 0.15; const g1 = reach(-0.42); g1.lean = 0.3; g1.head = 0.12;
     a = person(q, { ...HERO, x: move(t, 2.7, 3.3, 545, 505), dir: -1, hold: took ? undefined : 'waffle', pose: took ? mix(g1, stand(t), ease(prog(t, 3.9, 4.4))) : mix(look, g1, give) });
+    E.tag(q, T.tagKid, b.head[0], b.head[1] - 150, C.kid, t, 0, 1.55); E.tag(q, T.tagHero, a.head[0], a.head[1] - 215, C.hero, t, 0, 1.55);
     if (took) { E.glow(q, b.hand[0], b.hand[1] - 20, 260 * E.outBack(prog(t, 3.55, 3.95)), 'rgba(255,190,80,.7)'); }
     if (t > 4.2) for (let i = 0; i < 5; i++) { const k = prog(t, 4.2 + i * 0.22, 5.6 + i * 0.22); if (k > 0 && k < 1) heart(q, b.head[0] - 60 + i * 34 + Math.sin(k * 6 + i) * 18, b.head[1] - 80 - k * 210, 17 + (i % 3) * 5, 1 - k); }
   });
   E.drift(g, t, { n: 110, speed: 130 });
   const over = () => {
     E.hud(g, [T.day, 99], [T.sold, '0']);
-    caption(g, [{ text: T.last, size: 104, color: '#ffc53d' }], t, 0.25, 1.4, 400);
+    caption(g, [{ text: T.last, size: 104, color: '#ffc53d' }], t, 0.15, 5.9, 335);
     bubble(g, T.poor, t, 1.55, 2.8, 330, 700, [b.head[0], b.head[1] - 125]);
-    bubble(g, T.free, t, 3.1, 5.8, 700, 480, [a.head[0] + 12, a.head[1] - 205], { size: 82 });
+    bubble(g, T.free, t, 3.1, 5.8, 700, 510, [a.head[0] + 12, a.head[1] - 205], { size: 82 });
   };
   return { tint: 'rgba(60,60,160,.22)', vignette: 0.7, over };
 }
@@ -125,12 +131,14 @@ function crowd(g, t, T) {
     hero = person(q, { ...HERO, x: cx - 262 , y: GROUND - (t > 3.1 ? hop(t, 0, 46) : 0), dir: t > 2.05 ? -1 : 1, pose: t < 2.05 ? slow : mix(sad(t), joy, up) });
     const kx = t < 1.2 ? -200 : move(t, 1.2, 1.95, -200, 215), pt = stand(t); pt.arms[0] = [1.75, 1.7];
     kid = person(q, { ...KID, x: kx, y: GROUND + 66 - (t > 3.1 ? hop(t, 1, 40) : 0), dir: 1, pose: t > 3.1 ? cheer(t, 1) : mix(walk(kx / 40, 1.2), pt, ease(prog(t, 1.85, 2.05))) });
+    E.tag(q, T.tagKid, kid.head[0], kid.head[1] - 150, C.kid, t, 1.2, 1.95); E.tag(q, T.tagKid, kid.head[0], kid.head[1] - 150, C.kid, t, 3.25);
   });
   if (t > 3) E.confetti(g, t, 3);
   const over = () => {
     const sold = soldAt(t + 14);
     E.hud(g, [T.day, 100], [T.sold, sold.toLocaleString('en-US')], t > 2.8 && t < 5.8 ? 0.5 + 0.5 * Math.sin(t * 25) : 0);
     caption(g, [{ text: T.done, size: 108 }], t, 0.25, 1.75, 410);
+    caption(g, [{ text: T.back1, size: 112 }, { text: T.back2, size: 122, color: '#ffc53d' }], t, 3.3, 5.95, 390);
     bubble(g, T.found, t, 1.95, 3.2, 420, 680, [kid.head[0], kid.head[1] - 125], { size: 96 });
   };
   return { vignette: lerp(0.8, 0.35, prog(t, 1.9, 2.4)), over };
@@ -162,6 +170,7 @@ function shop(g, t, T) {
     // the kid from day 99, grown up and in an apron, now does the giving
     const lk = stand(t); lk.arms[0] = [0.5, 1.75]; const gv = reach(-0.4); gv.lean = 0.28;
     kid = person(q, { s: 1.08, hat: KID.hat, apron: '#ffb52e', x: 505, y: GROUND + 40 - (joy ? hop(t, 1, 34) : 0), dir: -1, hold: took ? undefined : 'waffle', pose: joy ? cheer(t, 3) : took ? mix(gv, stand(t), ease(prog(t, 3.2, 3.7))) : mix(lk, gv, give) });
+    E.tag(q, T.tagGrown, kid.head[0], kid.head[1] - 140, C.kid, t, 0, 1.12); E.tag(q, T.tagGrown, kid.head[0], kid.head[1] - 140, C.kid, t, 4.05);
     const lx = move(t, 0, 1.05, -120, 265), bite = stand(t); bite.arms[0] = [0.8, 2.35];
     const lp = t < 2.4 ? mix(walk(lx / 42, 0.75), sad(t), ease(prog(t, 0.95, 1.15))) : mix(mix(sad(t), reach(0.4), ease(prog(t, 2.4, 2.8))), bite, ease(prog(t, 3.1, 3.5)));
     little = person(q, { s: 0.7, big: 1.22, hat: '#d9727a', x: lx, y: GROUND + 58 - (joy ? hop(t, 2, 34) : 0), dir: 1, hold: took ? 'waffle' : undefined, pose: lp });
