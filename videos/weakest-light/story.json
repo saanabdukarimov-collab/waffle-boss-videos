@@ -1,0 +1,18 @@
+{
+  "title": "His light was the weakest. Look where it was going.",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "names": ["MOTIVATION", "DISCIPLINE", "OBSESSION"],
+    "hook1": "HIS LIGHT WAS",
+    "hook2": "THE WEAKEST.",
+    "day": "DAY",
+    "turn1": "LOOK WHERE",
+    "turn2": "IT WAS GOING.",
+    "share": "TAKE MINE.",
+    "end1": "BRIGHT FOR A DAY IS EASY.",
+    "end2": "SHOW UP EVERY DAY."
+  }
+}
