@@ -65,7 +65,7 @@ function cut(pts, k) {
 
 const fk = (x, y, a, l, dir) => [x + Math.sin(a) * l * dir, y + Math.cos(a) * l];
 
-function limb(g, pts, w, color, shade) {
+export function limb(g, pts, w, color, shade) {
   const path = (dx = 0) => {
     g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] + dx, p[1]));
   };
@@ -218,6 +218,48 @@ function held(g, p, what, dir) {
     for (let i = 3; i >= 0; i--) g.quadraticCurveTo(p[0] - 138 + 69 * i + 34, p[1] - 206, p[0] - 138 + 69 * i, p[1] - 180);
     g.fill(); g.stroke();
   }
+}
+
+// ---------- the dog ----------
+// Poses are joint positions, facing right, origin on the ground under the belly. Blend them with mixDog().
+const leg4 = (x, y, a, b, l = 40) => [[x, y], [x + Math.sin(a) * l, y + Math.cos(a) * l], [x + Math.sin(a) * l + Math.sin(b) * l, y + Math.cos(a) * l + Math.cos(b) * l]];
+export function dogWalk(p, amp = 1) {
+  const f = (x, y, q) => { const a = 0.55 * amp * Math.sin(q); return leg4(x, y, a, a - 0.15 - 0.8 * amp * Math.max(0, Math.cos(q))); }, bob = 5 * amp * Math.sin(p * 2);
+  return { hip: [-62, -92 + bob], sho: [56, -96 - bob], head: [104, -164 - bob], legs: [f(56, -78, p), f(-62, -78, p + Math.PI * 0.9), f(48, -78, p + Math.PI), f(-68, -78, p + 1.9 * Math.PI)], tail: [-124, -160] };
+}
+export const dogSit = () => ({ hip: [-40, -46], sho: [26, -110], head: [64, -188], legs: [[[34, -92], [38, -46], [42, 0]], [[-36, -40], [8, -34], [14, 0]], [[26, -92], [28, -46], [28, 0]], [[-46, -40], [-6, -30], [0, 0]]], tail: [-104, -34] });
+export const dogLie = () => ({ hip: [-70, -38], sho: [48, -40], head: [116, -46], legs: [[[44, -26], [84, -12], [124, -8]], [[-60, -30], [-34, -12], [2, -8]], [[38, -26], [74, -10], [108, -6]], [[-74, -30], [-48, -10], [-14, -6]]], tail: [-138, -18] });
+export function mixDog(a, b, k) { const m = (p, q) => Array.isArray(p) ? p.map((v, i) => m(v, q[i])) : lerp(p, q, k); return Object.fromEntries(Object.keys(a).map(n => [n, m(a[n], b[n])])); }
+
+/* o: {x, y, s, dir, pose, t, wag 0..1, old 0..1, sleep, leash: carried in the mouth, ears: extra lift}. Returns mouth and collar. */
+export function dog(g, o) {
+  const { x, y = GROUND, s = 1, dir = 1, pose: P, t = 0, wag = 0.5, old = 0 } = o, fur = '#e8a853', shade = '#c4843a', pale = old ? '#f1ece2' : '#fbe3b8';
+  g.save(); g.translate(x, y); g.fillStyle = 'rgba(10,8,30,.28)'; g.beginPath(); g.ellipse(0, 2, 112 * s, 14 * s, 0, 0, 7); g.fill(); g.scale(s * dir, s);
+  const w = Math.sin(t * 16) * 26 * wag, tail = [[P.hip[0] - 26, P.hip[1] - 8], [lerp(P.hip[0] - 26, P.tail[0], 0.6), lerp(P.hip[1], P.tail[1], 0.4)], [P.tail[0] + w, P.tail[1] - Math.abs(w) * 0.2]];
+  limb(g, tail, 15, fur, shade); limb(g, P.legs[2], 19, shade, '#a86d2d'); limb(g, P.legs[3], 19, shade, '#a86d2d');
+  limb(g, [P.sho, [lerp(P.sho[0], P.head[0], 0.8), lerp(P.sho[1], P.head[1], 0.8)]], 40, fur, shade); limb(g, [P.hip, P.sho], 58, fur, shade);
+  limb(g, P.legs[1], 21, fur, shade); limb(g, P.legs[0], 21, fur, shade);
+  const cx = lerp(P.sho[0], P.head[0], 0.42), cy = lerp(P.sho[1], P.head[1], 0.42), an = Math.atan2(P.head[1] - P.sho[1], P.head[0] - P.sho[0]) + Math.PI / 2;
+  g.save(); g.translate(cx, cy); g.rotate(an); box(g, -28, -9, 56, 18, 8, '#e23b3b', INK, 5); g.fillStyle = '#ffd36b'; dot(g, [22, 13], 9); g.restore();
+  const [hx, hy] = P.head; g.save(); g.translate(hx, hy); g.rotate(o.tilt || 0);
+  limb(g, [[8, 8], [42, 12]], 28, pale, '#d9c39c'); g.fillStyle = INK; dot(g, [0, 0], 43); const f = g.createRadialGradient(-8, -14, 5, 0, 0, 42); f.addColorStop(0, fur); f.addColorStop(0.6, fur); f.addColorStop(1, shade); g.fillStyle = f; dot(g, [0, 0], 36);
+  g.save(); g.beginPath(); g.arc(0, 0, 36, 0, 7); g.clip(); g.fillStyle = pale; g.beginPath(); g.ellipse(30, 18, 34, 22, 0, 0, 7); g.fill(); g.restore();
+  g.fillStyle = INK; g.beginPath(); g.ellipse(57, 3, 10, 8, 0, 0, 7); g.fill();
+  if (o.sleep) { g.strokeStyle = INK; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(17, -8, 8, 0.3, 2.8); g.stroke(); } else { dot(g, [17, -8], 6.5); g.fillStyle = '#fff'; dot(g, [19, -11], 2.4); }
+  g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.fillStyle = '#9a5f26'; g.save(); g.translate(-12, -24); g.rotate(-(o.ears || 0)); g.beginPath(); g.moveTo(10, -8); g.quadraticCurveTo(-30, -16, -32, 26); g.quadraticCurveTo(-24, 52, -6, 36); g.quadraticCurveTo(8, 12, 10, -8); g.closePath(); g.fill(); g.stroke(); g.restore();
+  g.restore();
+  const ct = Math.cos(o.tilt || 0), st = Math.sin(o.tilt || 0), mouth = [hx + 40 * ct - 22 * st, hy + 40 * st + 22 * ct];
+  if (o.leash) { const down = Math.min(16, mouth[1] + 190), sw = Math.sin(t * 7) * 5; strap(g, [[mouth[0] - 5, mouth[1]], [mouth[0] - 62 + sw, down], [mouth[0] + 8, mouth[1] + 4]]); strap(g, [[mouth[0], mouth[1]], [mouth[0] + 30 + sw, down * 0.5 + mouth[1] * 0.5], [mouth[0] + 40 + sw, Math.min(-4, mouth[1] + 70)]]); }
+  g.restore();
+  return { mouth: [x + mouth[0] * s * dir, y + mouth[1] * s], collar: [x + cx * s * dir, y + cy * s], head: [x + hx * s * dir, y + hy * s] };
+}
+export function strap(g, [a, b, c], w = 10) { g.lineCap = 'round'; for (const [k, col] of [[w + 9, INK], [w, '#2fb4e8']]) { g.strokeStyle = col; g.lineWidth = k; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...b, ...c); g.stroke(); } }
+
+export function wagon(g, x, y, roll, s = 1) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(10,8,30,.28)'; g.beginPath(); g.ellipse(0, 2, 170, 15, 0, 0, 7); g.fill();
+  box(g, -150, -112, 300, 72, 12, '#e23b3b', INK, 8); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-138, -102, 276, 9); box(g, -160, -122, 320, 20, 8, '#c42f2f', INK, 7);
+  for (const wx of [-96, 96]) { g.save(); g.translate(wx, -32); g.rotate(roll); g.fillStyle = '#2d2b3d'; g.strokeStyle = INK; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 32, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#f4efe4'; dot(g, [0, 0], 18); g.lineWidth = 5; for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-17, 0); g.lineTo(17, 0); g.stroke(); } g.restore(); }
+  g.restore();
 }
 
 // ---------- text ----------

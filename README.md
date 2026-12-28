@@ -25,6 +25,7 @@ node src/render.mjs give-first --stills 0,5.5,17  # single frames, seconds
 - **give-first** (28 s): 100 days without a customer, one free waffle, and what came back.
 - **one-brick** (28 s): Discipline vs Excuses, 365 days, one brick a day, and the storm that settles it.
 - **erased** (28 s): every excuse rubs out part of him; discipline draws him back. One continuous shot in a sketchbook.
+- `his-dog`: He missed 99 days. His dog missed 0. A dog brings the leash every day until its owner gets up; years later he pulls the old dog in a wagon.
 
 A track placed at `music/<name>.wav` (not committed) is mixed in where the video's `sound.py` supports it.
 

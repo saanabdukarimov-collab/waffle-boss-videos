@@ -1,0 +1,29 @@
+{
+  "title": "He missed 99 days. His dog missed 0.",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "him": "HIM",
+    "dog": "DOG",
+    "hook1": "HE MISSED 99 DAYS.",
+    "hook2": "HIS DOG MISSED 0.",
+    "no1": "NOT TODAY.",
+    "no2": "TOO WET.",
+    "no3": "TOO COLD.",
+    "no4": "TOMORROW.",
+    "no5": "GO AWAY.",
+    "wait1": "NIGHT 99.",
+    "wait2": "STILL HERE.",
+    "ok": "OK, BUDDY.",
+    "run1": "DAY 1.",
+    "run2": "DAY 30.",
+    "run3": "DAY 200.",
+    "run4": "DAY 700.",
+    "old": "DAY 1,000.",
+    "turn": "MY TURN.",
+    "end1": "SOMEONE SHOWED UP FOR YOU.",
+    "end2": "SHOW UP FOR THEM."
+  }
+}
