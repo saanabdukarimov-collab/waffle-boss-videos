@@ -1,0 +1,21 @@
+{
+  "title": "They got medals. He got a broom.",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "hook1": "THEY GOT MEDALS.",
+    "hook2": "HE GOT A BROOM.",
+    "laps": "LAPS",
+    "night": "NIGHT",
+    "alone": "NOBODY SAW THE LAPS.",
+    "lane1": "RACE DAY.",
+    "lane2": "ONE EMPTY LANE.",
+    "ask": "CAN I RUN?",
+    "saw1": "THEN EVERYONE",
+    "saw2": "SAW.",
+    "end1": "CHAMPIONS",
+    "end2": "STILL SWEEP."
+  }
+}

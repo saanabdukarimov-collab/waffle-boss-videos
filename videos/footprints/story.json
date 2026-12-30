@@ -1,0 +1,21 @@
+{
+  "title": "His dad's footprints were too big. He stepped in them anyway.",
+  "fps": 30,
+  "duration": 28,
+  "beat": { "bpm": 95.2, "from": 16 },
+  "handle": "RAGS TO STICKS",
+  "text": {
+    "hook1": "DAD'S FOOTPRINTS",
+    "hook2": "WERE TOO BIG.",
+    "age": "AGE",
+    "every": "5 AM. EVERY DAY.",
+    "fit": "THEY FINALLY FIT.",
+    "stop1": "THEN THE FOOTPRINTS",
+    "stop2": "STOPPED.",
+    "turn": "YOUR TURN.",
+    "own1": "SO HE MADE",
+    "own2": "HIS OWN.",
+    "end1": "SOMEONE IS WALKING",
+    "end2": "IN YOURS."
+  }
+}

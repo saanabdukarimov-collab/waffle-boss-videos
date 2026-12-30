@@ -27,6 +27,8 @@ node src/render.mjs give-first --stills 0,5.5,17  # single frames, seconds
 - **erased** (28 s): every excuse rubs out part of him; discipline draws him back. One continuous shot in a sketchbook.
 - **his-dog** (28 s): he missed 99 days, his dog missed 0. A dog brings the leash every day until its owner gets up; years later he pulls the old dog in a wagon.
 - **weakest-light** (28 s): Motivation, Discipline and Obsession crank three generators; the dimmest lamp has been lighting a city all along. One continuous night shot.
+- **footprints** (28 s): a son grows up inside his father's footprints in the snow, until it is his turn to make them.
+- **broom** (28 s): the stadium cleaner runs 1,000 nights behind a broom, wins the race, then sweeps up his own confetti.
 
 A track placed at `music/<name>.wav` (not committed) is mixed in where the video's `sound.py` supports it.
 

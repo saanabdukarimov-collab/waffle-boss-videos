@@ -271,12 +271,12 @@ export function caption(g, lines, t, t0, t1, y) {
   g.save(); g.translate(W / 2, y); g.scale(k * (0.9 + 0.1 * out), k * (0.9 + 0.1 * out)); g.rotate(-0.012); g.globalAlpha = out;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   let yy = 0;
-  for (const { text, size = 120, color = '#fff' } of lines) {
+  for (const { text, size = 120, color = '#fff', gap = 0 } of lines) {
     let px = size; g.font = font(px);
     const w = g.measureText(text).width; if (w > 930) { px *= 930 / w; g.font = font(px); }
     g.strokeStyle = INK; g.lineWidth = px * 0.24;
     g.strokeText(text, 0, yy + px * 0.07); g.strokeText(text, 0, yy);
-    g.fillStyle = color; g.fillText(text, 0, yy); yy += px * 1.12;
+    g.fillStyle = color; g.fillText(text, 0, yy); yy += px * 1.12 + gap;
   }
   g.restore();
 }
